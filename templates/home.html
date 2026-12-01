@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Staff Hub | Maui County Library Workspace Prototype{% endblock %}
+{% block page_id %}home{% endblock %}
+{% block content %}
+<section class="master-hero">
+  <div class="master-hero-bg" aria-hidden="true"><span class="island-line island-line-one"></span><span class="island-line island-line-two"></span><span class="island-line island-line-three"></span></div>
+  <div class="master-hero-inner">
+    <div class="master-hero-copy">
+      <span class="eyebrow">Maui County Library Workspace</span>
+      <h1>One Workspace.<br>Eight Libraries.</h1>
+      <p>A shared digital home for branch resources, collaboration, navigation, and workspace intelligence across Maui, Molokaʻi, and Lānaʻi.</p>
+      <div class="dashboard-search hero-search" role="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <label class="sr-only" for="workspaceSearch">Search the workspace</label>
+        <input id="workspaceSearch" placeholder="Search branches, sections, or resources…" autocomplete="off">
+        <label class="sr-only" for="branchFilter">Filter by library</label>
+        <select id="branchFilter"><option value="">All Libraries</option>{% for branch in branches %}<option value="{{ branch.slug }}">{{ branch.name }}</option>{% endfor %}</select>
+        <button type="button" data-atlas-open>View Atlas</button>
+        <div class="search-results" id="searchResults" aria-live="polite"></div>
+      </div>
+      <div class="hero-actions"><button class="primary-button" type="button" id="startTour">Take the 60-second tour</button><button class="soft-button" type="button" data-my-workspace-open>Open My Workspace</button></div>
+    </div>
+    <aside class="master-emblem-card">
+      <img src="{{ url_for('static',filename='assets/master-mark.svg') }}" alt="Stylized Lokelani rose emblem for the workspace">
+      <div><span class="kicker">Master Prototype</span><strong>Built for collaboration.</strong><p>Eight branch workspaces · Four core areas across seven branches · Eleven work areas at Wailuku.</p></div>
+      <div class="snapshot-hspls"><span>Designed in support of</span><img src="{{ url_for('static',filename='assets/hspls-main-logo-color.jpg') }}" alt="Hawaiʻi State Public Library System"></div>
+    </aside>
+  </div>
+</section>
+
+<section class="content-section dashboard-libraries" id="libraries">
+  <div class="section-heading compact-heading"><div><span class="eyebrow">Branch Workspaces</span><h2>Our Libraries</h2></div><p>Every branch follows the same core structure while retaining its own identity.</p></div>
+  <div class="dashboard-library-grid">
+    {% for branch in branches %}
+    <a class="dashboard-library-card track-view" href="{{ url_for('branch', branch_slug=branch.slug) }}" data-title="{{ branch.name }}" data-url="{{ url_for('branch', branch_slug=branch.slug) }}">
+      <div class="branch-cover branch-cover-{{ loop.index }}"><img src="{{ url_for('static', filename='assets/branches/' + branch.photo) }}" onerror="this.remove()" alt="{{ branch.name }} exterior"></div>
+      <div class="dashboard-library-card-body"><div class="hspls-branch-lockup" aria-label="{{ branch.name }} — Hawaiʻi State Public Library System"><img class="hspls-lockup-emblem" src="{{ url_for('static', filename='assets/logos/hspls-emblem.png') }}" alt=""><span class="hspls-lockup-copy"><strong>{{ branch.name.replace('Public/School','Public and School') }}</strong><small>Hawaiʻi State Public Library System</small></span></div><div class="branch-card-meta"><h3>{{ branch.name.replace(' Public/School Library','').replace(' Public Library','') }}</h3><small>{{ branch.island }} · Branch workspace</small></div><span class="branch-card-arrow" aria-hidden="true">›</span></div>
+      <button class="favorite-button" type="button" data-favorite data-title="{{ branch.name }}" data-url="{{ url_for('branch', branch_slug=branch.slug) }}" aria-label="Favorite {{ branch.name }}">☆</button>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="content-section dashboard-lower">
+  <div class="dashboard-panel" id="quick-links"><div class="panel-head"><div><span class="eyebrow">Navigation</span><h2>Quick Links</h2></div><button class="edit-only-btn" data-editor-add="link">＋ Add link</button></div><div class="quick-links editable-zone" data-zone="quick-links">{% for item in quick_links %}<a href="{{ item.url }}" {% if item.url.startswith('http') %}target="_blank" rel="noopener noreferrer"{% endif %}><div><small>{{ item.type }}</small><strong>{{ item.label }}</strong></div><span>↗</span></a>{% endfor %}</div></div>
+  <div class="dashboard-panel"><div class="panel-head"><div><span class="eyebrow">Activity Center</span><h2>What's New</h2></div><div class="chip-row"><button class="filter-chip active" data-activity-filter="all">All</button><button class="filter-chip" data-activity-filter="workspace">Workspace</button><button class="filter-chip" data-activity-filter="atlas">Atlas</button></div></div><div class="editable-zone" data-zone="updates" id="activityFeed"><article class="activity-item" data-category="workspace"><span class="activity-dot"></span><div><strong>Master prototype refinement</strong><p>Navigation, personalization, and browser-local collaboration are available in this public viewing copy.</p></div></article><article class="activity-item" data-category="atlas"><span class="activity-dot"></span><div><strong>Atlas interface preview</strong><p>View the original Atlas interface and its page context. Live AI is intentionally disconnected in this public demonstration.</p></div></article></div></div>
+</section>
+
+<section class="content-section" id="staff-board">
+  <div class="section-heading"><div><span class="eyebrow">Collaboration</span><h2>Staff Board</h2></div><p>A prototype of countywide sharing for useful updates, questions, resources, and ideas.</p></div>
+  <div class="board-tools"><div class="chip-row" id="boardCategoryFilters"><button class="filter-chip active" data-board-category="all">All</button><button class="filter-chip" data-board-category="Announcement">Announcements</button><button class="filter-chip" data-board-category="Question">Questions</button><button class="filter-chip" data-board-category="Resource">Resources</button><button class="filter-chip" data-board-category="Idea">Ideas</button></div><select id="boardBranchFilter" aria-label="Filter Staff Board by branch"><option value="all">All branches</option><option value="Maui County">Countywide</option>{% for branch in branches %}<option value="{{ branch.name }}">{{ branch.name }}</option>{% endfor %}</select></div>
+  <div class="board-layout"><div class="board-feed editable-zone" id="boardFeed" data-zone="staff-board">{% for post in sample_posts %}<article class="board-post" data-category="Announcement" data-branch="{{ post.branch }}"><div class="post-meta"><strong>{{ post.name }}</strong><span>{{ post.branch }} · {{ post.time }}</span></div><span class="post-category">Announcement</span><p>{{ post.body }}</p><div class="post-actions"><button type="button" data-demo-react>♡ Useful</button></div></article>{% endfor %}</div><aside class="board-compose"><span class="kicker">Prototype interaction</span><h3>Share something</h3><p class="muted">Demo posts and reactions stay only in this browser.</p><input id="boardName" placeholder="Name"><select id="boardBranch"><option>Maui County</option>{% for branch in branches %}<option>{{ branch.name }}</option>{% endfor %}</select><select id="boardCategory"><option>Announcement</option><option>Question</option><option>Resource</option><option>Idea</option></select><textarea id="boardMessage" rows="5" placeholder="Share an idea, question, resource, or update…"></textarea><button class="primary-button" id="boardPostButton">Post to my demo board</button></aside></div>
+</section>
+
+{% endblock %}

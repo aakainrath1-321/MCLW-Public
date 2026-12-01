@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% macro file_link(file) %}
+<a class="wailuku-file-link integrated-file-link" href="{{ file.onedrive_url if file.onedrive_url else (file.external_url if file.external_url else url_for('static', filename=file.path)) }}" target="_blank" rel="noopener">
+  <span class="wailuku-file-type">{{ file.ext|upper }}</span>
+  <span class="integrated-file-copy">
+    <strong>{{ file.name }}</strong>
+    <small>{{ 'Open in OneDrive ↗' if file.onedrive_url else ('Open link ↗' if file.external_url else 'Open file ↗') }}</small>
+  </span>
+</a>
+{% endmacro %}{% macro preview_file_link(file) %}
+{% if branch.slug == 'wailuku' and file.preview %}<div class="wailuku-file-with-preview">{% endif %}
+<a class="wailuku-file-link integrated-file-link" href="{{ file.onedrive_url if file.onedrive_url else (file.external_url if file.external_url else url_for('static', filename=file.path)) }}" target="_blank" rel="noopener">
+  {% if branch.slug == 'wailuku' and file.preview %}<img class="wailuku-file-thumbnail" src="{{ url_for('static', filename=file.preview.path) }}" alt="{{ file.preview.label }}" loading="lazy" width="72" height="80">{% endif %}
+  <span class="wailuku-file-type">{{ file.ext|upper }}</span>
+  <span class="integrated-file-copy">
+    <strong>{{ file.name }}</strong>
+    <small>{{ 'Open in OneDrive ↗' if file.onedrive_url else ('Open link ↗' if file.external_url else 'Open file ↗') }}</small>
+  </span>
+</a>
+{% if branch.slug == 'wailuku' and file.preview %}<button type="button" class="wailuku-file-enlarge" data-file-preview="{{ url_for('static', filename=file.preview.path) }}" data-file-title="{{ file.name }}" data-file-label="{{ file.preview.label }}" data-file-url="{{ file.onedrive_url if file.onedrive_url else url_for('static',filename=file.path) }}" aria-label="Enlarge preview of {{ file.name }}" title="Enlarge preview">⤢</button></div>{% endif %}
+{% endmacro %}
+
+{% macro resource_folder(folder, depth=0) %}
+<div class="integrated-resource-folder" data-depth="{{ depth }}">
+  <div class="integrated-folder-title">{{ folder.name }}</div>
+  <div class="integrated-folder-contents">
+    {% for entry in folder.children %}
+      {% if entry.type == 'folder' %}{{ resource_folder(entry, depth+1) }}{% else %}{% if branch.slug == 'wailuku' and entry.preview %}{{ preview_file_link(entry) }}{% else %}{{ file_link(entry) }}{% endif %}{% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro node(item, depth=0) %}
+<article class="resource-node track-view" id="{{ item.slug }}" data-depth="{{ depth }}" data-title="{{ branch.name }} — {{ section.name }} — {{ item.name }}" data-url="{{ request.path }}#{{ item.slug }}">
+  <div class="node-main">
+    <div><h3>{{ item.name }}</h3></div>
+    <div class="node-actions">
+      {% if branch.slug != 'wailuku' %}<button type="button" data-favorite data-title="{{ branch.name }} — {{ item.name }}" data-url="{{ request.path }}#{{ item.slug }}" aria-label="Favorite {{ item.name }}">☆</button>{% endif %}
+      <button type="button" class="demo-edit-control" data-demo-add="file">＋ File</button>
+    </div>
+  </div>
+  <div data-local-node-items></div>
+  {% if item.files %}
+  <div class="integrated-files">
+    {% for file in item.files %}{% if branch.slug == 'wailuku' and file.preview %}{{ preview_file_link(file) }}{% else %}{{ file_link(file) }}{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+  {% if item.resource_folders %}
+  <div class="integrated-resource-folders">
+    {% for folder in item.resource_folders %}{{ resource_folder(folder) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if item.children %}
+  <div class="child-nodes">
+    {% for child in item.children %}{{ node(child, depth+1) }}{% endfor %}
+  </div>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% block title %}{{ section.name }} | {{ branch.name }}{% endblock %}
+{% block page_id %}section{% endblock %}
+{% block content %}{% if branch.slug == 'wailuku' %}<link rel="stylesheet" href="{{ url_for('static',filename='css/wailuku-previews.css') }}">{% endif %}
+<section class="page-hero track-view" data-title="{{ branch.name }} — {{ section.name }}" data-url="{{ request.path }}">
+  <a class="back-link" href="{{ url_for('branch',branch_slug=branch.slug) }}">← {{ branch.name }}</a>
+  <span class="eyebrow">{{ branch.name }}</span>
+  <h1>{{ section.name }}</h1>
+  <p>{{ section.description }}</p>
+  <div class="page-hero-actions">
+    <button class="primary-button" data-favorite data-title="{{ branch.name }} — {{ section.name }}" data-url="{{ request.path }}">☆ Favorite area</button>
+    <button class="soft-button" data-atlas-open>✦ View Atlas</button>
+    <button class="soft-button" data-search-focus>⌕ Search workspace</button>
+    <button class="soft-button" data-edit-toggle>✎ Edit Workspace</button>
+  </div>
+</section>
+{% if branch.slug == 'wailuku' %}
+<section class="content-section wailuku-section-work">
+  <div class="section-heading"><div><span class="eyebrow">Available here</span><h2>Resources for this work</h2></div><p>Explore the original functional filing structure. Internal documents and previews are excluded from this public viewing copy.</p></div>
+  {% if section.visible_items %}
+  <div class="wailuku-resource-list">{% for item in section.visible_items %}{{ node(item) }}{% endfor %}</div>
+  {% else %}
+  <div class="workspace-ready-state">
+    <span class="eyebrow">Workspace ready</span>
+    <h3>No shared resources have been added here yet.</h3>
+    <p>The work area is available in Wailuku's structure, but we won't fill the screen with empty folders. Use Search to find related information, or return to the branch workspace.</p>
+    <div class="page-hero-actions"><button class="soft-button" data-search-focus>⌕ Find something</button><button class="soft-button" data-atlas-open>✦ View Atlas</button><a class="primary-button" href="{{ url_for('branch',branch_slug=branch.slug) }}">Back to Wailuku</a></div>
+  </div>
+  {% endif %}
+  <button class="demo-edit-control add-large" data-demo-add="section">＋ Add Section</button>
+</section>
+{% else %}
+<section class="content-section">
+  <div class="resource-tree">{% for item in section["items"] %}{{ node(item) }}{% endfor %}</div>
+  <button class="demo-edit-control add-large" data-demo-add="section">＋ Add Section</button>
+</section>
+{% endif %}
+<section class="content-section local-edit-zone" data-zone="page-edits" hidden><div class="section-heading"><h2>My local demo additions</h2></div><div data-local-items></div></section>
+{% endblock %}
